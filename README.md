@@ -55,6 +55,20 @@ flowchart TB
 
 Each tier only trusts the tier in front of it. Rules reference **security groups instead of IP ranges**, so they keep working when instances or load balancer nodes change IPs.
 
+## Status page
+
+Every instance builds a status page at boot (`user_data.sh`) that represents the three tiers and **validates them end to end**:
+
+- **Tier 1 – Presentation:** the request arrived through the Application Load Balancer.
+- **Tier 2 – Application:** the instance that answered: AZ, instance ID, private IP, subnet and the fact that it has no public IP (metadata read with IMDSv2).
+- **Tier 3 – Data:** a live check against the RDS endpoint: it opens a TCP connection to port 3306 through the security group chain and reads the MySQL greeting, showing the server version and latency. No credentials are needed for this check.
+
+Refreshing the page shows the load balancer alternating between instances in different Availability Zones.
+
+![Status page preview](docs/status-page-preview.png)
+
+<sub>Preview rendered with sample values. A screenshot from a real deployment will replace it after the full deployment test.</sub>
+
 ## Design decisions
 
 - **Two Availability Zones** for every tier: if one AZ fails, the other keeps serving traffic.
@@ -82,7 +96,8 @@ Each tier only trusts the tier in front of it. Rules reference **security groups
 ├── security.tf       # Security groups alb → app → db
 ├── iam.tf            # EC2 IAM role + instance profile (SSM)
 ├── compute.tf        # Launch template (AL2023, IMDSv2) + ASG + scaling (paid)
-├── user_data.sh      # Boot script: Apache + instance status page
+├── user_data.sh      # Boot script: Apache + 3-tier status page with DB check
+├── docs/             # Images for this README
 ├── alb.tf            # Target group + ALB and listener         (paid)
 ├── database.tf       # RDS MySQL Multi-AZ                      (paid)
 └── outputs.tf        # IDs and ALB DNS name

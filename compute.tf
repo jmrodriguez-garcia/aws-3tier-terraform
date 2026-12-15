@@ -18,6 +18,7 @@ resource "aws_launch_template" "app" {
 
   user_data = base64encode(templatefile("${path.module}/user_data.sh", {
     project_name = var.project_name
+    db_host      = var.enable_paid_resources ? aws_db_instance.main[0].address : ""
   }))
 
   tag_specifications {
@@ -51,7 +52,8 @@ resource "aws_autoscaling_group" "app" {
     propagate_at_launch = true
   }
 
-  depends_on = [aws_nat_gateway.main]
+  # Instances need the NAT (to install Apache) and the database (for the status check)
+  depends_on = [aws_nat_gateway.main, aws_db_instance.main]
 }
 # Target tracking: keep average CPU of the ASG around 50% (scales between min and max)
 resource "aws_autoscaling_policy" "cpu" {
