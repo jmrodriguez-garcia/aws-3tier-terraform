@@ -52,10 +52,9 @@ resource "aws_autoscaling_group" "app" {
     propagate_at_launch = true
   }
 
-  # Instances need the NAT (to install Apache) and the database (for the status check)
   depends_on = [aws_nat_gateway.main, aws_db_instance.main]
 }
-# Target tracking: keep average CPU of the ASG around 50% (scales between min and max)
+# Scale on CPU (target 50%)
 resource "aws_autoscaling_policy" "cpu" {
   count                  = var.enable_paid_resources ? 1 : 0
   name                   = "${var.project_name}-cpu-target"

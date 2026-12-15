@@ -65,7 +65,6 @@ resource "aws_route_table_association" "private" {
   route_table_id = aws_route_table.private[count.index].id
 }
 
-# One private route table per AZ, so each AZ can use its own NAT Gateway
 resource "aws_route_table" "private" {
   count  = length(var.azs)
   vpc_id = aws_vpc.main.id
@@ -75,7 +74,7 @@ resource "aws_route_table" "private" {
   }
 }
 
-# The original single private route table becomes private[0] (no recreate)
+# Old single private route table -> private[0]
 moved {
   from = aws_route_table.private
   to   = aws_route_table.private[0]

@@ -1,9 +1,5 @@
 #!/bin/bash
-# Boot script for the app instances.
-# Installs Apache and builds a status page that shows the three tiers:
-#   1. Presentation: the ALB that forwarded the request
-#   2. Application:  this instance (metadata read through IMDSv2)
-#   3. Data:         a live connectivity check against the RDS endpoint
+# Install Apache and create the status page
 dnf install -y httpd
 
 TOKEN=$(curl -s -X PUT "http://169.254.169.254/latest/api/token" -H "X-aws-ec2-metadata-token-ttl-seconds: 300")
@@ -19,7 +15,7 @@ PUBLIC_IP=$(meta public-ipv4 || true)
 [ -z "$PUBLIC_IP" ] && PUBLIC_IP="none (private subnet)"
 BOOT_TIME=$(date -u +"%Y-%m-%d %H:%M UTC")
 
-# --- Data tier check: open a TCP connection to MySQL and read its greeting ---
+# Check the database: connect to 3306 and read the MySQL version
 DB_HOST="${db_host}"
 DB_STATE="off"; DB_TEXT="Not deployed"; DB_DETAIL="enable_paid_resources = false"
 if [ -n "$DB_HOST" ]; then

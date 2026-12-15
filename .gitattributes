@@ -1,2 +1,2 @@
-# Shell scripts run on Linux (EC2 user data): always LF line endings
+# user_data.sh runs on Linux
 *.sh text eol=lf

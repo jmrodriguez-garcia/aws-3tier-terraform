@@ -1,5 +1,4 @@
-# One NAT Gateway per AZ (no single point of failure).
-# Paid resources: only created when enable_paid_resources = true.
+# One NAT per AZ
 
 resource "aws_eip" "nat" {
   count  = var.enable_paid_resources ? length(var.azs) : 0
@@ -22,7 +21,6 @@ resource "aws_nat_gateway" "main" {
   depends_on = [aws_internet_gateway.main]
 }
 
-# Each private route table sends internet traffic to the NAT Gateway in its own AZ
 resource "aws_route" "private_nat" {
   count                  = var.enable_paid_resources ? length(var.azs) : 0
   route_table_id         = aws_route_table.private[count.index].id
