@@ -19,3 +19,9 @@ variable "azs" {
   type    = list(string)
   default = ["eu-west-1a", "eu-west-1b"]
 }
+
+variable "enable_paid_resources" {
+  description = "Crear recursos de pago (NAT, ALB, ASG, RDS). Dejar en false para no generar coste."
+  type        = bool
+  default     = false
+}

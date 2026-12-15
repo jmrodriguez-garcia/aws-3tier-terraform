@@ -2,7 +2,7 @@
 
 ![Terraform](https://img.shields.io/badge/Terraform-1.17-7B42BC?logo=terraform&logoColor=white)
 ![AWS](https://img.shields.io/badge/AWS-eu--west--1-FF9900?logo=amazonaws&logoColor=white)
-![Status](https://img.shields.io/badge/status-work%20in%20progress-yellow)
+![Terraform checks](https://github.com/jmrodriguez-garcia/aws-3tier-terraform/actions/workflows/terraform.yml/badge.svg)
 
 Infrastructure as Code for a classic, highly available **3-tier web architecture** on AWS, written by hand in Terraform while preparing for the **AWS Certified Solutions Architect – Associate** exam.
 
@@ -61,7 +61,11 @@ Each tier only trusts the tier in front of it. Rules reference **security groups
 - **Public vs private subnets:** only the load balancer (and the NAT Gateway) live in public subnets. A subnet is public because its route table has `0.0.0.0/0 → Internet Gateway`; the private route table has no Internet route.
 - **No hard-coded values:** subnets are created with `count = length(var.azs)` and `cidrsubnet()`, so adding a third AZ is a one-line change in `variables.tf`.
 - **Remote state:** stored in an S3 bucket with versioning, public access blocked, encryption and S3 native locking (`use_lockfile`), created separately in [`bootstrap/`](bootstrap/) to solve the chicken-and-egg problem.
-- **Cost awareness:** everything deployed so far is free. Hourly-billed resources (NAT Gateway, ALB, EC2, RDS) are deployed only for testing and destroyed afterwards.
+- **Cost switch:** every hourly-billed resource (NAT Gateway, ALB, Auto Scaling Group, RDS) is created with `count = var.enable_paid_resources ? 1 : 0`. The variable defaults to `false`, so a plain `terraform apply` only deploys the free foundation; paid resources are enabled explicitly for testing and destroyed afterwards.
+- **Self-healing compute:** the Auto Scaling Group uses `health_check_type = "ELB"`, so instances that fail the load balancer health check are replaced automatically, not just taken out of rotation.
+- **No secrets in code:** EC2 gets permissions through an IAM role and instance profile (SSM Session Manager, no SSH keys or open port 22), instances enforce IMDSv2, and the RDS master password is generated and stored by AWS Secrets Manager (`manage_master_user_password`).
+- **Database:** RDS MySQL Multi-AZ for automatic failover, encrypted at rest, not publicly accessible, reachable only from the `app` security group.
+- **Single NAT Gateway (trade-off):** one NAT Gateway keeps test costs down; production would use one per AZ so a single AZ failure does not cut outbound access for the other.
 
 ## Project structure
 
@@ -69,11 +73,17 @@ Each tier only trusts the tier in front of it. Rules reference **security groups
 .
 ├── bootstrap/        # S3 bucket for the remote state (applied once)
 │   └── main.tf
+├── .github/workflows/terraform.yml  # CI: fmt + validate on every push
 ├── providers.tf      # Terraform/AWS provider versions and S3 backend
-├── variables.tf      # Region, project name, VPC CIDR, AZs
+├── variables.tf      # Region, project name, VPC CIDR, AZs, cost switch
 ├── main.tf           # VPC, subnets, IGW, route tables, DB subnet group
+├── nat.tf            # NAT Gateway + private default route   (paid)
 ├── security.tf       # Security groups alb → app → db
-└── outputs.tf        # VPC, subnet, SG and DB subnet group IDs
+├── iam.tf            # EC2 IAM role + instance profile (SSM)
+├── compute.tf        # Launch template (AL2023, IMDSv2, user data) + ASG (paid)
+├── alb.tf            # Target group + ALB and listener         (paid)
+├── database.tf       # RDS MySQL Multi-AZ                      (paid)
+└── outputs.tf        # IDs and ALB DNS name
 ```
 
 ## Progress
@@ -83,12 +93,13 @@ Each tier only trusts the tier in front of it. Rules reference **security groups
 - [x] Security groups chained ALB → app → DB
 - [x] DB subnet group for RDS
 - [x] Remote state in S3 with versioning and locking
-- [ ] IAM role + instance profile for EC2
-- [ ] Launch template + Auto Scaling Group
-- [ ] Application Load Balancer + target group
-- [ ] NAT Gateway for private subnet egress
-- [ ] RDS MySQL Multi-AZ
-- [ ] CI: `terraform fmt` / `validate` on GitHub Actions
+- [x] IAM role + instance profile for EC2
+- [x] Launch template + Auto Scaling Group
+- [x] Application Load Balancer + target group
+- [x] NAT Gateway for private subnet egress
+- [x] RDS MySQL Multi-AZ
+- [x] CI: `terraform fmt` / `validate` on GitHub Actions
+- [ ] Full deployment test with `enable_paid_resources = true` (screenshot of the app behind the ALB)
 
 ## Usage
 
@@ -101,12 +112,18 @@ terraform init
 terraform apply
 cd ..
 
-# 2. Deploy the infrastructure
+# 2. Deploy the free foundation (VPC, subnets, SGs, IAM, launch template...)
 terraform init
 terraform plan
 terraform apply
 
-# 3. Tear down when finished
+# 3. Deploy the full stack (NAT, ALB, ASG, RDS) — billed per hour
+terraform apply -var="enable_paid_resources=true"
+terraform output alb_dns_name   # open this URL in the browser
+
+# 4. Remove the paid resources when finished
+terraform apply -var="enable_paid_resources=false"
+#    or tear everything down
 terraform destroy
 ```
 

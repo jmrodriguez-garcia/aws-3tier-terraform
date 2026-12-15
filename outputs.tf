@@ -22,3 +22,8 @@ output "db_subnet_group_id" {
   description = "Id del DB Subnet Group"
   value       = aws_db_subnet_group.main.id
 }
+
+output "alb_dns_name" {
+  description = "DNS name del Application Load Balancer"
+  value       = var.enable_paid_resources ? aws_lb.app[0].dns_name : "ALB desactivado (enable_paid_resources = false)"
+}
