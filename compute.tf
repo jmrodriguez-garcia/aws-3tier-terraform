@@ -59,3 +59,17 @@ resource "aws_autoscaling_group" "app" {
 
   depends_on = [aws_nat_gateway.main]
 }
+# Target tracking: keep average CPU of the ASG around 50% (scales between min and max)
+resource "aws_autoscaling_policy" "cpu" {
+  count                  = var.enable_paid_resources ? 1 : 0
+  name                   = "${var.project_name}-cpu-target"
+  autoscaling_group_name = aws_autoscaling_group.app[0].name
+  policy_type            = "TargetTrackingScaling"
+
+  target_tracking_configuration {
+    predefined_metric_specification {
+      predefined_metric_type = "ASGAverageCPUUtilization"
+    }
+    target_value = 50
+  }
+}
