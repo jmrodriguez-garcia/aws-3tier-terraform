@@ -16,15 +16,9 @@ resource "aws_launch_template" "app" {
     http_tokens = "required"
   }
 
-  user_data = base64encode(<<-EOF
-    #!/bin/bash
-    dnf install -y httpd
-    TOKEN=$(curl -s -X PUT "http://169.254.169.254/latest/api/token" -H "X-aws-ec2-metadata-token-ttl-seconds: 60")
-    AZ=$(curl -s -H "X-aws-ec2-metadata-token: $TOKEN" http://169.254.169.254/latest/meta-data/placement/availability-zone)
-    echo "<h1>Hola desde ${var.project_name}</h1><p>Servido por una EC2 en $AZ</p>" > /var/www/html/index.html
-    systemctl enable --now httpd
-  EOF
-  )
+  user_data = base64encode(templatefile("${path.module}/user_data.sh", {
+    project_name = var.project_name
+  }))
 
   tag_specifications {
     resource_type = "instance"

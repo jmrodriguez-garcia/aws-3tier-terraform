@@ -81,7 +81,8 @@ Each tier only trusts the tier in front of it. Rules reference **security groups
 ├── nat.tf            # NAT Gateway per AZ + private routes   (paid)
 ├── security.tf       # Security groups alb → app → db
 ├── iam.tf            # EC2 IAM role + instance profile (SSM)
-├── compute.tf        # Launch template (AL2023, IMDSv2, user data) + ASG (paid)
+├── compute.tf        # Launch template (AL2023, IMDSv2) + ASG + scaling (paid)
+├── user_data.sh      # Boot script: Apache + instance status page
 ├── alb.tf            # Target group + ALB and listener         (paid)
 ├── database.tf       # RDS MySQL Multi-AZ                      (paid)
 └── outputs.tf        # IDs and ALB DNS name
