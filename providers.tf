@@ -8,11 +8,11 @@ terraform {
     }
   }
   backend "s3" {
-    bucket         = "aws-3tier-tf-state-081282691990"
-    key            = "aws-3tier/terraform.tfstate"
-    region         = "eu-west-1"
-    encrypt        = true
-    use_lockfile     = true
+    bucket       = "aws-3tier-tf-state-081282691990"
+    key          = "aws-3tier/terraform.tfstate"
+    region       = "eu-west-1"
+    encrypt      = true
+    use_lockfile = true
   }
 }
 
