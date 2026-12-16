@@ -90,13 +90,11 @@ After the tests I set `enable_paid_resources = false` again and checked with the
 
 ## What I learned
 
-- A subnet is public only because its route table sends `0.0.0.0/0` to the Internet Gateway. There is no public/private setting on the subnet itself.
-- Security groups are stateful and NACLs are stateless. Pointing SG rules at other security groups instead of IP ranges keeps working when instances change IP.
-- `max_size` alone doesn't make an ASG scale. It needs a scaling policy, and `health_check_type = "ELB"` so it replaces instances the load balancer sees as unhealthy.
-- A single NAT Gateway is a single point of failure. One per AZ, each with its own private route table, keeps each AZ independent.
-- Multi-AZ RDS is for availability (synchronous standby, automatic failover). Read Replicas are for read performance.
-- Keeping paid resources behind one variable (`count = var.enable_paid_resources ? ... : 0`) makes it cheap to keep a project like this around.
-- Moving the state from local to S3 with `terraform init -migrate-state`, and using a `moved` block to refactor a resource without recreating it.
+- Keeping paid resources behind one variable (`count = var.enable_paid_resources ? ... : 0`) lets me keep the whole project in the account for almost nothing and turn it on only to test.
+- Instances in private subnets need their NAT route before they boot, or `user_data` can't install anything. That's why the ASG depends on the NAT Gateways.
+- Session Manager (SSM) instead of SSH: no key pairs and no port 22 open anywhere.
+- Moving the state from local to S3 with `terraform init -migrate-state`, and using a `moved` block to split the private route table into one per AZ without recreating it.
+- RDS Multi-AZ took 12 of the 13 minutes of the deployment, so it's the part to plan around.
 - Testing a failure is different from reading about it: when the instance went down, a couple of requests still timed out before the ALB stopped using it.
 
 ## Project structure
