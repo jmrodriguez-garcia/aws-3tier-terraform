@@ -80,9 +80,43 @@ It's `false` by default, so `terraform apply` only creates the free parts (VPC, 
 
 Each instance creates a small web page when it boots (`user_data.sh`) showing the three tiers: the request came through the ALB, which instance answered (AZ, instance ID, private IP, no public IP) and whether it can reach the database. For the database it opens a connection to port 3306 and reads the MySQL version, so it also checks that the security groups are right. If you refresh, the AZ and instance change because the ALB spreads the requests.
 
-![Status page preview](docs/status-page-preview.png)
+Two requests to the same ALB URL, answered by instances in different AZs (screenshots from the real deployment on 2026-12-16):
 
-<sub>Preview with example values. I'll replace it with a real screenshot after the full deployment test.</sub>
+| eu-west-1a | eu-west-1b |
+|---|---|
+| ![Status page served from eu-west-1a](docs/status-page-eu-west-1a.png) | ![Status page served from eu-west-1b](docs/status-page-eu-west-1b.png) |
+
+## Deployment test
+
+On 2026-12-16 I turned on the full stack (`enable_paid_resources = true`), checked it, tried two failures and turned it off again. The whole test took about 35 minutes. Creating everything took 13 minutes, most of it the RDS Multi-AZ instance (12 min 23 s).
+
+What was running (output of the AWS CLI during the test):
+
+![EC2 instances and target health](docs/evidence-1-compute.png)
+
+![RDS, NAT Gateways and ALB](docs/evidence-2-data-network.png)
+
+### Failure test 1: an instance goes down
+
+I terminated the instance in eu-west-1a while sending a request to the ALB every 3 seconds.
+
+- Two requests timed out in the first ~15 seconds, while the ALB marked the instance as unhealthy. After that all traffic went to eu-west-1b and the site kept working.
+- The ASG detected the failed instance and launched a new one in eu-west-1a by itself.
+- About 2 min 45 s after the termination, the new instance passed the health check and the ALB was using both AZs again.
+
+![Requests during the self-healing test](docs/evidence-4-selfhealing-timeline.png)
+
+The page now served by the replacement instance (new instance ID):
+
+![Status page from the replacement instance](docs/status-page-after-self-healing.png)
+
+### Failure test 2: database failover
+
+I forced a Multi-AZ failover with `aws rds reboot-db-instance --force-failover`. The failover took about 35 seconds and the endpoint stayed the same, so nothing had to change in the application. A second failover was also run later and took about 40 seconds. After the tests I checked from both instances with SSM Run Command (no SSH) that they could still reach MySQL.
+
+![ASG activity and RDS failover events](docs/evidence-3-tests.png)
+
+After the tests I set `enable_paid_resources = false` again and checked with the AWS CLI that no NAT Gateway, Elastic IP, load balancer, EC2 instance, ASG or RDS instance was left.
 
 ## What I learned / mistakes I made
 
@@ -95,6 +129,7 @@ Each instance creates a small web page when it boots (`user_data.sh`) showing th
 - One NAT Gateway is a single point of failure. Production setups use one per AZ.
 - Multi-AZ RDS is for availability, not for read performance (that's Read Replicas).
 - Moving the state from local to S3 with `terraform init -migrate-state`, and using a `moved` block to rename a resource without recreating it.
+- Testing a failure is different from reading about it: when the instance went down, a couple of requests still timed out before the ALB stopped using it.
 
 ## Project structure
 
@@ -127,7 +162,7 @@ Each instance creates a small web page when it boots (`user_data.sh`) showing th
 - [x] NAT Gateway per AZ
 - [x] RDS MySQL Multi-AZ
 - [x] GitHub Actions (fmt + validate)
-- [ ] Full deployment test with `enable_paid_resources = true` and real screenshot
+- [x] Full deployment test, with two failure tests (2026-12-16)
 
 ## Usage
 
