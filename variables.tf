@@ -25,3 +25,9 @@ variable "enable_paid_resources" {
   type        = bool
   default     = false
 }
+
+variable "aws_profile" {
+  description = "AWS CLI profile to deploy with"
+  type        = string
+  default     = "antigua"
+}

@@ -1,9 +1,10 @@
 provider "aws" {
-  region = "eu-west-1"
+  region  = "eu-west-1"
+  profile = "antigua"
 }
 
 resource "aws_s3_bucket" "tf_state" {
-  bucket = "aws-3tier-tf-state-081282691990"
+  bucket = "aws-3tier-tf-state-615226193347"
 }
 
 resource "aws_s3_bucket_versioning" "tf_state" {
