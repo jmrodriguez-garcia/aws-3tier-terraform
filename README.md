@@ -16,37 +16,7 @@ Everything runs across 2 Availability Zones in eu-west-1.
 
 ## Architecture
 
-```mermaid
-flowchart TB
-    internet((Internet))
-
-    subgraph vpc["VPC 10.0.0.0/16 · eu-west-1"]
-        igw[Internet Gateway]
-
-        subgraph az1["AZ eu-west-1a"]
-            pub1["Public subnet<br/>10.0.0.0/24"]
-            priv1["Private subnet<br/>10.0.2.0/24"]
-        end
-
-        subgraph az2["AZ eu-west-1b"]
-            pub2["Public subnet<br/>10.0.1.0/24"]
-            priv2["Private subnet<br/>10.0.3.0/24"]
-        end
-
-        alb["Application Load Balancer<br/>SG: alb"]
-        asg["Auto Scaling Group · EC2<br/>SG: app"]
-        rds[("RDS MySQL Multi-AZ<br/>SG: db")]
-        nat[NAT Gateway per AZ]
-    end
-
-    internet --> igw --> alb
-    alb -- "HTTP 80" --> asg
-    asg -- "MySQL 3306" --> rds
-    asg -. "outbound only" .-> nat --> igw
-    pub1 & pub2 --- alb
-    priv1 & priv2 --- asg
-    priv1 & priv2 --- rds
-```
+![Architecture diagram](docs/architecture.svg)
 
 ### Security groups
 
@@ -120,17 +90,15 @@ I forced a Multi-AZ failover with `aws rds reboot-db-instance --force-failover`.
 
 After the tests I set `enable_paid_resources = false` again and checked with the AWS CLI that no NAT Gateway, Elastic IP, load balancer, EC2 instance, ASG or RDS instance was left.
 
-## What I learned / mistakes I made
+## What I learned
 
-- A subnet is "public" only because its route table has `0.0.0.0/0 → Internet Gateway`. There is no public/private checkbox.
-- Security groups are stateful (the response is allowed automatically) and NACLs are stateless.
-- Rules like `aws_vpc_security_group_ingress_rule` need the full resource name, and `ip_protocol = "-1"` means all traffic. I got `0.0.0/0` instead of `0.0.0.0/0` more than once.
-- `aws_subnet.private[*].id` is already a list. Wrapping it in `[ ]` gives a list inside a list and Terraform fails.
-- `min_size` can't be bigger than `max_size` (`validate` doesn't catch it, AWS does).
-- Having `max_size = 4` doesn't make the ASG scale. You need a scaling policy.
-- One NAT Gateway is a single point of failure. Production setups use one per AZ.
-- Multi-AZ RDS is for availability, not for read performance (that's Read Replicas).
-- Moving the state from local to S3 with `terraform init -migrate-state`, and using a `moved` block to rename a resource without recreating it.
+- A subnet is public only because its route table sends `0.0.0.0/0` to the Internet Gateway. There is no public/private setting on the subnet itself.
+- Security groups are stateful and NACLs are stateless. Pointing SG rules at other security groups instead of IP ranges keeps working when instances change IP.
+- `max_size` alone doesn't make an ASG scale. It needs a scaling policy, and `health_check_type = "ELB"` so it replaces instances the load balancer sees as unhealthy.
+- A single NAT Gateway is a single point of failure. One per AZ, each with its own private route table, keeps each AZ independent.
+- Multi-AZ RDS is for availability (synchronous standby, automatic failover). Read Replicas are for read performance.
+- Keeping paid resources behind one variable (`count = var.enable_paid_resources ? ... : 0`) makes it cheap to keep a project like this around.
+- Moving the state from local to S3 with `terraform init -migrate-state`, and using a `moved` block to refactor a resource without recreating it.
 - Testing a failure is different from reading about it: when the instance went down, a couple of requests still timed out before the ALB stopped using it.
 
 ## Project structure

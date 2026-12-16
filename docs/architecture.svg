@@ -1,0 +1,66 @@
+<svg xmlns="http://www.w3.org/2000/svg" width="970" height="650" viewBox="0 0 970 650" font-family="Segoe UI, Helvetica, Arial, sans-serif">
+  <defs>
+    <marker id="a" viewBox="0 0 10 10" refX="9" refY="5" markerWidth="7" markerHeight="7" orient="auto"><path d="M0,0 L10,5 L0,10 z" fill="#444"/></marker>
+    <marker id="g" viewBox="0 0 10 10" refX="9" refY="5" markerWidth="7" markerHeight="7" orient="auto"><path d="M0,0 L10,5 L0,10 z" fill="#888"/></marker>
+  </defs>
+  <rect width="970" height="650" rx="14" fill="#ffffff"/>
+  <!-- Internet -->
+  <rect x="405" y="18" width="160" height="38" rx="19" fill="#f3f3f3" stroke="#999"/>
+  <text x="485" y="42" text-anchor="middle" font-size="15" fill="#222">Users (Internet)</text>
+  <line x1="485" y1="56" x2="485" y2="118" stroke="#444" stroke-width="2" marker-end="url(#a)"/>
+  <!-- VPC -->
+  <rect x="20" y="78" width="930" height="525" rx="12" fill="none" stroke="#7a52c7" stroke-width="2"/>
+  <text x="36" y="100" font-size="14" font-weight="600" fill="#7a52c7">VPC 10.0.0.0/16 · eu-west-1</text>
+  <!-- tier labels -->
+  <text x="36" y="160" font-size="14" font-weight="700" fill="#555">1 · Web</text>
+  <text x="36" y="362" font-size="14" font-weight="700" fill="#555">2 · App</text>
+  <text x="36" y="500" font-size="14" font-weight="700" fill="#555">3 · Data</text>
+  <!-- ALB -->
+  <rect x="235" y="120" width="500" height="64" rx="10" fill="#fff4e5" stroke="#e88c00" stroke-width="2"/>
+  <text x="485" y="148" text-anchor="middle" font-size="16" font-weight="600" fill="#222">Application Load Balancer</text>
+  <text x="485" y="170" text-anchor="middle" font-size="13" fill="#555">public subnets in both AZs · only part reachable from the Internet</text>
+  <!-- AZ columns -->
+  <rect x="150" y="210" width="380" height="345" rx="10" fill="#fafafa" stroke="#aaa" stroke-dasharray="6 5"/>
+  <rect x="555" y="210" width="380" height="345" rx="10" fill="#fafafa" stroke="#aaa" stroke-dasharray="6 5"/>
+  <text x="340" y="232" text-anchor="middle" font-size="13" font-weight="600" fill="#666">Availability Zone eu-west-1a</text>
+  <text x="745" y="232" text-anchor="middle" font-size="13" font-weight="600" fill="#666">Availability Zone eu-west-1b</text>
+  <!-- NAT -->
+  <rect x="360" y="246" width="150" height="40" rx="8" fill="#eeeeee" stroke="#888"/>
+  <text x="435" y="263" text-anchor="middle" font-size="13" fill="#333">NAT Gateway</text>
+  <text x="435" y="279" text-anchor="middle" font-size="11" fill="#666">public subnet</text>
+  <rect x="765" y="246" width="150" height="40" rx="8" fill="#eeeeee" stroke="#888"/>
+  <text x="840" y="263" text-anchor="middle" font-size="13" fill="#333">NAT Gateway</text>
+  <text x="840" y="279" text-anchor="middle" font-size="11" fill="#666">public subnet</text>
+  <!-- ASG -->
+  <rect x="165" y="310" width="755" height="105" rx="10" fill="none" stroke="#3c9a3c" stroke-width="1.5" stroke-dasharray="7 5"/>
+  <text x="908" y="407" text-anchor="end" font-size="12" font-weight="700" fill="#3c9a3c">Auto Scaling Group · 2–4 instances</text>
+  <rect x="190" y="325" width="220" height="60" rx="10" fill="#eaf7ea" stroke="#3c9a3c" stroke-width="2"/>
+  <text x="300" y="351" text-anchor="middle" font-size="15" font-weight="600" fill="#222">EC2</text>
+  <text x="300" y="371" text-anchor="middle" font-size="12" fill="#555">private subnet · no public IP</text>
+  <rect x="595" y="325" width="220" height="60" rx="10" fill="#eaf7ea" stroke="#3c9a3c" stroke-width="2"/>
+  <text x="705" y="351" text-anchor="middle" font-size="15" font-weight="600" fill="#222">EC2</text>
+  <text x="705" y="371" text-anchor="middle" font-size="12" fill="#555">private subnet · no public IP</text>
+  <!-- ALB -> EC2 -->
+  <line x1="300" y1="184" x2="300" y2="323" stroke="#444" stroke-width="2" marker-end="url(#a)"/>
+  <line x1="670" y1="184" x2="705" y2="323" stroke="#444" stroke-width="2" marker-end="url(#a)"/>
+  <text x="308" y="205" font-size="12" fill="#444">HTTP 80</text>
+  <!-- EC2 -> NAT (outbound) -->
+  <line x1="395" y1="325" x2="420" y2="288" stroke="#888" stroke-width="1.5" stroke-dasharray="4 4" marker-end="url(#g)"/>
+  <line x1="800" y1="325" x2="825" y2="288" stroke="#888" stroke-width="1.5" stroke-dasharray="4 4" marker-end="url(#g)"/>
+  <!-- RDS -->
+  <rect x="190" y="465" width="220" height="70" rx="10" fill="#e8f0fe" stroke="#3b6fd8" stroke-width="2"/>
+  <text x="300" y="493" text-anchor="middle" font-size="15" font-weight="600" fill="#222">RDS MySQL · primary</text>
+  <text x="300" y="514" text-anchor="middle" font-size="12" fill="#555">private subnet · encrypted</text>
+  <rect x="595" y="465" width="220" height="70" rx="10" fill="#f3f6fc" stroke="#3b6fd8" stroke-width="2" stroke-dasharray="6 4"/>
+  <text x="705" y="493" text-anchor="middle" font-size="15" font-weight="600" fill="#222">RDS · standby</text>
+  <text x="705" y="514" text-anchor="middle" font-size="12" fill="#555">takes over if the primary fails</text>
+  <line x1="410" y1="500" x2="593" y2="500" stroke="#3b6fd8" stroke-width="1.5" stroke-dasharray="5 4" marker-end="url(#a)"/>
+  <text x="502" y="492" text-anchor="middle" font-size="11" fill="#3b6fd8">sync replication</text>
+  <!-- EC2 -> RDS -->
+  <line x1="300" y1="385" x2="300" y2="463" stroke="#444" stroke-width="2" marker-end="url(#a)"/>
+  <line x1="650" y1="385" x2="412" y2="468" stroke="#444" stroke-width="2" marker-end="url(#a)"/>
+  <text x="308" y="440" font-size="12" fill="#444">MySQL 3306</text>
+  <!-- legend -->
+  <text x="485" y="580" text-anchor="middle" font-size="12" fill="#666">Dashed grey arrows: instances go out to the Internet (updates) through the NAT of their own AZ. Nothing can come in that way.</text>
+  <text x="485" y="630" text-anchor="middle" font-size="13" fill="#444">Security groups:  Internet → alb :80   ·   alb → app :80   ·   app → db :3306</text>
+</svg>
