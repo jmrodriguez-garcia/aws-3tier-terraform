@@ -10,7 +10,7 @@ It's a classic 3-tier web architecture on AWS, deployed with Terraform:
 - **App:** EC2 instances in an Auto Scaling Group, in private subnets
 - **Data:** RDS MySQL Multi-AZ, in private subnets
 
-**Status: complete** — deployed and failure-tested on AWS on 2026-12-16 ([results](#deployment-test)).
+It's finished and I tested it on AWS with two failure tests ([results](#deployment-test)).
 
 Everything runs across 2 Availability Zones in eu-west-1.
 
@@ -62,9 +62,7 @@ Two requests to the same ALB URL, answered by instances in different AZs (screen
 
 On 2026-12-16 I turned on the full stack (`enable_paid_resources = true`), checked it, tried two failures and turned it off again. The whole test took about 35 minutes. Creating everything took 13 minutes, most of it the RDS Multi-AZ instance (12 min 23 s).
 
-What was running (output of the AWS CLI during the test):
-
-![EC2 instances and target health](docs/evidence-1-compute.png)
+What was running, from the AWS CLI during the test:
 
 ![RDS, NAT Gateways and ALB](docs/evidence-2-data-network.png)
 
@@ -84,7 +82,7 @@ The page now served by the replacement instance (new instance ID):
 
 ### Failure test 2: database failover
 
-I forced a Multi-AZ failover with `aws rds reboot-db-instance --force-failover`. The failover took about 35 seconds and the endpoint stayed the same, so nothing had to change in the application. A second failover was also run later and took about 40 seconds. After the tests I checked from both instances with SSM Run Command (no SSH) that they could still reach MySQL.
+I forced a Multi-AZ failover with `aws rds reboot-db-instance --force-failover`. The failover took about 35 seconds and the endpoint stayed the same, so nothing had to change in the application. I ran it a second time a few minutes later to move the primary back, about 40 seconds again. After the tests I checked from both instances with SSM Run Command (no SSH) that they could still reach MySQL.
 
 ![ASG activity and RDS failover events](docs/evidence-3-tests.png)
 
@@ -122,8 +120,6 @@ After the tests I set `enable_paid_resources = false` again and checked with the
 
 ## Status
 
-**Complete.** Everything below is built and was tested on AWS on 2026-12-16 (see [Deployment test](#deployment-test)). The paid resources are turned off when I'm not using them.
-
 - [x] VPC, 2 public + 2 private subnets in 2 AZs
 - [x] Internet Gateway and route tables
 - [x] Security groups ALB -> app -> DB
@@ -135,6 +131,12 @@ After the tests I set `enable_paid_resources = false` again and checked with the
 - [x] RDS MySQL Multi-AZ
 - [x] GitHub Actions (fmt + validate)
 - [x] Full deployment test, with two failure tests (2026-12-16)
+
+## What I would add next
+
+- HTTPS with an ACM certificate and a domain in Route 53
+- CloudWatch alarms (unhealthy hosts, RDS CPU, 5xx on the ALB)
+- A real app reading and writing to the database instead of only checking the connection
 
 ## Usage
 
