@@ -10,6 +10,8 @@ It's a classic 3-tier web architecture on AWS, deployed with Terraform:
 - **App:** EC2 instances in an Auto Scaling Group, in private subnets
 - **Data:** RDS MySQL Multi-AZ, in private subnets
 
+**Status: complete** — deployed and failure-tested on AWS on 2026-12-16 ([results](#deployment-test)).
+
 Everything runs across 2 Availability Zones in eu-west-1.
 
 ## Architecture
@@ -150,7 +152,9 @@ After the tests I set `enable_paid_resources = false` again and checked with the
 └── .github/workflows/   # terraform fmt + validate on every push
 ```
 
-## Progress
+## Status
+
+**Complete.** Everything below is built and was tested on AWS on 2026-12-16 (see [Deployment test](#deployment-test)). The paid resources are turned off when I'm not using them.
 
 - [x] VPC, 2 public + 2 private subnets in 2 AZs
 - [x] Internet Gateway and route tables
