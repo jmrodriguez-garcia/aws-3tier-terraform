@@ -82,7 +82,7 @@ The page now served by the replacement instance (new instance ID):
 
 ### Failure test 2: database failover
 
-I forced a Multi-AZ failover with `aws rds reboot-db-instance --force-failover`. The failover took about 35 seconds and the endpoint stayed the same, so nothing had to change in the application. I ran it a second time a few minutes later to move the primary back, about 40 seconds again. After the tests I checked from both instances with SSM Run Command (no SSH) that they could still reach MySQL.
+I forced a Multi-AZ failover with `aws rds reboot-db-instance --force-failover`. The failover took about 35 seconds and the endpoint stayed the same, so nothing had to change in the application. A second failover a few minutes later took about 40 seconds as well. After the tests I checked from both instances with SSM Run Command (no SSH) that they could still reach MySQL.
 
 ![ASG activity and RDS failover events](docs/evidence-3-tests.png)
 
