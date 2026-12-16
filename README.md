@@ -90,11 +90,8 @@ After the tests I set `enable_paid_resources = false` again and checked with the
 
 ## What I learned
 
-- Keeping paid resources behind one variable (`count = var.enable_paid_resources ? ... : 0`) lets me keep the whole project in the account for almost nothing and turn it on only to test.
 - Instances in private subnets need their NAT route before they boot, or `user_data` can't install anything. That's why the ASG depends on the NAT Gateways.
-- Session Manager (SSM) instead of SSH: no key pairs and no port 22 open anywhere.
 - Moving the state from local to S3 with `terraform init -migrate-state`, and using a `moved` block to split the private route table into one per AZ without recreating it.
-- RDS Multi-AZ took 12 of the 13 minutes of the deployment, so it's the part to plan around.
 - Testing a failure is different from reading about it: when the instance went down, a couple of requests still timed out before the ALB stopped using it.
 
 ## Project structure
@@ -115,20 +112,6 @@ After the tests I set `enable_paid_resources = false` again and checked with the
 ├── outputs.tf
 └── .github/workflows/   # terraform fmt + validate on every push
 ```
-
-## Status
-
-- [x] VPC, 2 public + 2 private subnets in 2 AZs
-- [x] Internet Gateway and route tables
-- [x] Security groups ALB -> app -> DB
-- [x] Remote state in S3
-- [x] IAM role for EC2
-- [x] Launch template, ASG and scaling policy
-- [x] ALB and target group
-- [x] NAT Gateway per AZ
-- [x] RDS MySQL Multi-AZ
-- [x] GitHub Actions (fmt + validate)
-- [x] Full deployment test, with two failure tests (2026-12-16)
 
 ## What I would add next
 
